@@ -12,3 +12,4 @@ Initial Next.js + TypeScript application scaffold for the Niugini Digital Trends
 Import this GitHub repository into Vercel, set the two environment variables shown in `.env.example`, and deploy.
 
 Never put a Supabase `service_role` key in a browser-exposed `NEXT_PUBLIC_` variable. This starter provides the sign-in screen and dashboard shell; lead CRM, agent workflows, and approval-based email sending are subsequent implementation milestones.
+Niugini Digital Trends AI-OS — Initial deployment.

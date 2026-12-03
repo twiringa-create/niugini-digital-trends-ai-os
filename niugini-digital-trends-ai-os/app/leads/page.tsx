@@ -2,6 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { FormEvent, CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase';
 
 type Lead = {
@@ -25,6 +26,16 @@ const statusOptions = [
   { value: 'lost', label: 'Lost' },
 ];
 
+const emptyForm = {
+  business_name: '',
+  contact_name: '',
+  email: '',
+  phone: '',
+  industry: '',
+  status: 'new',
+  notes: '',
+};
+
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [search, setSearch] = useState('');
@@ -32,6 +43,8 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState(emptyForm);
 
   const [form, setForm] = useState({
     business: '',
@@ -75,7 +88,7 @@ export default function LeadsPage() {
     loadLeads();
   }, []);
 
-  async function addLead(e: React.FormEvent<HTMLFormElement>) {
+  async function addLead(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSaving(true);
     setMessage('');
@@ -141,6 +154,62 @@ export default function LeadsPage() {
     }
   }
 
+  function startEditing(lead: Lead) {
+    setEditingId(lead.id);
+    setEditForm({
+      business_name: lead.business_name || '',
+      contact_name: lead.contact_name || '',
+      email: lead.email || '',
+      phone: lead.phone || '',
+      industry: lead.industry || '',
+      status: lead.status || 'new',
+      notes: lead.notes || '',
+    });
+
+    setMessage('');
+  }
+
+  async function saveEditedLead(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!editingId || !editForm.business_name.trim()) {
+      setMessage('Business name is required.');
+      return;
+    }
+
+    setSaving(true);
+    setMessage('');
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase
+        .from('leads')
+        .update({
+          business_name: editForm.business_name.trim(),
+          contact_name: editForm.contact_name.trim() || null,
+          email: editForm.email.trim() || null,
+          phone: editForm.phone.trim() || null,
+          industry: editForm.industry.trim() || null,
+          status: editForm.status,
+          notes: editForm.notes.trim() || null,
+        })
+        .eq('id', editingId);
+
+      if (error) throw error;
+
+      setEditingId(null);
+      setEditForm(emptyForm);
+      setMessage('Lead updated successfully.');
+
+      await loadLeads();
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const filteredLeads = leads.filter((lead) =>
     `${lead.business_name} ${lead.contact_name ?? ''} ${lead.industry ?? ''}`
       .toLowerCase()
@@ -154,7 +223,7 @@ export default function LeadsPage() {
     converted: leads.filter((lead) => lead.status === 'converted').length,
   };
 
-  const cardStyle: React.CSSProperties = {
+  const cardStyle: CSSProperties = {
     background: '#ffffff',
     padding: '22px',
     borderRadius: '12px',
@@ -162,7 +231,7 @@ export default function LeadsPage() {
     boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
   };
 
-  const buttonStyle: React.CSSProperties = {
+  const buttonStyle: CSSProperties = {
     background: '#1d4ed8',
     color: '#ffffff',
     padding: '12px 20px',
@@ -172,7 +241,7 @@ export default function LeadsPage() {
     fontWeight: 'bold',
   };
 
-  const inputStyle: React.CSSProperties = {
+  const inputStyle: CSSProperties = {
     display: 'block',
     width: '100%',
     boxSizing: 'border-box',
@@ -183,7 +252,7 @@ export default function LeadsPage() {
     background: '#ffffff',
   };
 
-  const tableCellStyle: React.CSSProperties = {
+  const tableCellStyle: CSSProperties = {
     padding: '13px 10px',
     borderBottom: '1px solid #e2e8f0',
     verticalAlign: 'top',
@@ -332,6 +401,98 @@ export default function LeadsPage() {
         </form>
       )}
 
+      {editingId && (
+        <form onSubmit={saveEditedLead} style={{
+          ...cardStyle,
+          marginBottom: '25px',
+          border: '2px solid #2563eb',
+        }}>
+          <h2>Edit Business Lead</h2>
+          <p style={{ color: '#64748b' }}>
+            Update the business and contact information below.
+          </p>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '15px',
+          }}>
+            {[
+              ['business_name', 'Business Name'],
+              ['contact_name', 'Contact Person'],
+              ['email', 'Email Address'],
+              ['phone', 'Phone Number'],
+              ['industry', 'Industry'],
+            ].map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type={key === 'email' ? 'email' : 'text'}
+                  required={key === 'business_name'}
+                  value={editForm[key as keyof typeof editForm]}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, [key]: e.target.value })
+                  }
+                  style={inputStyle}
+                  placeholder={label}
+                />
+              </label>
+            ))}
+
+            <label>
+              Lead Status
+              <select
+                value={editForm.status}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, status: e.target.value })
+                }
+                style={inputStyle}
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ gridColumn: '1 / -1' }}>
+              Notes
+              <textarea
+                value={editForm.notes}
+                onChange={(e) =>
+                  setEditForm({ ...editForm, notes: e.target.value })
+                }
+                style={{ ...inputStyle, minHeight: '100px' }}
+                placeholder="Business needs, follow-up details..."
+              />
+            </label>
+          </div>
+
+          <button type="submit" disabled={saving} style={{
+            ...buttonStyle,
+            opacity: saving ? 0.6 : 1,
+          }}>
+            {saving ? 'Saving Changes...' : 'Save Changes'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setEditingId(null);
+              setEditForm(emptyForm);
+            }}
+            style={{
+              ...buttonStyle,
+              background: '#64748b',
+              marginLeft: '10px',
+            }}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+
       <section style={cardStyle}>
         <h2>Business Prospects</h2>
 
@@ -367,13 +528,18 @@ export default function LeadsPage() {
             }}>
               <thead>
                 <tr>
-                  {['Business', 'Contact', 'Industry', 'Phone', 'Status'].map(
-                    (heading) => (
-                      <th key={heading} style={tableCellStyle}>
-                        {heading}
-                      </th>
-                    )
-                  )}
+                  {[
+                    'Business',
+                    'Contact',
+                    'Industry',
+                    'Phone',
+                    'Status',
+                    'Actions',
+                  ].map((heading) => (
+                    <th key={heading} style={tableCellStyle}>
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
               </thead>
 
@@ -420,6 +586,20 @@ export default function LeadsPage() {
                           </option>
                         ))}
                       </select>
+                    </td>
+
+                    <td style={tableCellStyle}>
+                      <button
+                        type="button"
+                        onClick={() => startEditing(lead)}
+                        style={{
+                          ...buttonStyle,
+                          padding: '8px 14px',
+                          fontSize: '13px',
+                        }}
+                      >
+                        Edit
+                      </button>
                     </td>
                   </tr>
                 ))}

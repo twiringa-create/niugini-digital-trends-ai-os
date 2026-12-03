@@ -1,23 +1,37 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createClient } from '@/lib/supabase';
 
 type Lead = {
-  id: number;
-  business: string;
-  contact: string;
-  email: string;
-  phone: string;
-  industry: string;
+  id: string;
+  business_name: string;
+  contact_name: string | null;
+  email: string | null;
+  phone: string | null;
+  industry: string | null;
   status: string;
-  notes: string;
+  notes: string | null;
+  created_at: string;
 };
+
+const statusOptions = [
+  { value: 'new', label: 'New' },
+  { value: 'contacted', label: 'Contacted' },
+  { value: 'interested', label: 'Interested' },
+  { value: 'proposal_sent', label: 'Proposal Sent' },
+  { value: 'converted', label: 'Converted' },
+  { value: 'lost', label: 'Lost' },
+];
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
 
   const [form, setForm] = useState({
     business: '',
@@ -25,42 +39,154 @@ export default function LeadsPage() {
     email: '',
     phone: '',
     industry: '',
-    status: 'New',
+    status: 'new',
     notes: '',
   });
 
-  function addLead(e: React.FormEvent) {
+  async function loadLeads() {
+    setLoading(true);
+    setMessage('');
+
+    try {
+      const supabase = createClient();
+
+      const { data: { user }, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError) throw authError;
+      if (!user) throw new Error('Please sign in to view your leads.');
+
+      const { data, error } = await supabase
+        .from('leads')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      setLeads((data ?? []) as Lead[]);
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadLeads();
+  }, []);
+
+  async function addLead(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setSaving(true);
+    setMessage('');
 
-    setLeads([
-      ...leads,
-      { ...form, id: Date.now() },
-    ]);
+    try {
+      const supabase = createClient();
 
-    setForm({
-      business: '',
-      contact: '',
-      email: '',
-      phone: '',
-      industry: '',
-      status: 'New',
-      notes: '',
-    });
+      const { error } = await supabase.from('leads').insert({
+        business_name: form.business.trim(),
+        contact_name: form.contact.trim() || null,
+        email: form.email.trim() || null,
+        phone: form.phone.trim() || null,
+        industry: form.industry.trim() || null,
+        status: form.status,
+        notes: form.notes.trim() || null,
+        source: 'manual',
+      });
 
-    setShowForm(false);
+      if (error) throw error;
+
+      setForm({
+        business: '',
+        contact: '',
+        email: '',
+        phone: '',
+        industry: '',
+        status: 'new',
+        notes: '',
+      });
+
+      setShowForm(false);
+      setMessage('Lead saved successfully.');
+      await loadLeads();
+    } catch (err) {
+      setMessage((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateStatus(id: string, status: string) {
+    setMessage('');
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase
+        .from('leads')
+        .update({ status })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setLeads((current) =>
+        current.map((lead) =>
+          lead.id === id ? { ...lead, status } : lead
+        )
+      );
+
+      setMessage('Lead status updated.');
+    } catch (err) {
+      setMessage((err as Error).message);
+    }
   }
 
   const filteredLeads = leads.filter((lead) =>
-    `${lead.business} ${lead.contact} ${lead.industry}`
+    `${lead.business_name} ${lead.contact_name ?? ''} ${lead.industry ?? ''}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
 
   const counts = {
     total: leads.length,
-    new: leads.filter((lead) => lead.status === 'New').length,
-    contacted: leads.filter((lead) => lead.status === 'Contacted').length,
-    converted: leads.filter((lead) => lead.status === 'Converted').length,
+    new: leads.filter((lead) => lead.status === 'new').length,
+    contacted: leads.filter((lead) => lead.status === 'contacted').length,
+    converted: leads.filter((lead) => lead.status === 'converted').length,
+  };
+
+  const cardStyle: React.CSSProperties = {
+    background: '#ffffff',
+    padding: '22px',
+    borderRadius: '12px',
+    border: '1px solid #e2e8f0',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
+  };
+
+  const buttonStyle: React.CSSProperties = {
+    background: '#1d4ed8',
+    color: '#ffffff',
+    padding: '12px 20px',
+    border: 'none',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    fontWeight: 'bold',
+  };
+
+  const inputStyle: React.CSSProperties = {
+    display: 'block',
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '12px',
+    marginTop: '7px',
+    border: '1px solid #cbd5e1',
+    borderRadius: '7px',
+    background: '#ffffff',
+  };
+
+  const tableCellStyle: React.CSSProperties = {
+    padding: '13px 10px',
+    borderBottom: '1px solid #e2e8f0',
+    verticalAlign: 'top',
   };
 
   return (
@@ -69,7 +195,7 @@ export default function LeadsPage() {
       background: '#f5f7fb',
       padding: '35px',
       color: '#172033',
-      fontFamily: 'Arial, sans-serif'
+      fontFamily: 'Arial, sans-serif',
     }}>
       <a href="/" style={{ color: '#2563eb', textDecoration: 'none' }}>
         ← Back to Dashboard
@@ -81,13 +207,15 @@ export default function LeadsPage() {
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '15px',
-        marginTop: '25px'
+        marginTop: '25px',
       }}>
         <div>
           <p style={{ color: '#64748b', fontSize: '12px', fontWeight: 'bold' }}>
             NIUGINI DIGITAL TRENDS · CRM
           </p>
-          <h1 style={{ fontSize: '32px', margin: '5px 0' }}>Lead Management</h1>
+          <h1 style={{ fontSize: '32px', margin: '5px 0' }}>
+            Lead Management
+          </h1>
           <p style={{ color: '#64748b' }}>
             Manage and track your prospective clients.
           </p>
@@ -102,7 +230,7 @@ export default function LeadsPage() {
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
         gap: '15px',
-        margin: '30px 0'
+        margin: '30px 0',
       }}>
         {[
           ['Total Leads', counts.total],
@@ -112,19 +240,24 @@ export default function LeadsPage() {
         ].map(([label, value]) => (
           <div key={label} style={cardStyle}>
             <p style={{ color: '#64748b', margin: 0 }}>{label}</p>
-            <h2 style={{ fontSize: '30px', margin: '10px 0 0' }}>{value}</h2>
+            <h2 style={{ fontSize: '30px', margin: '10px 0 0' }}>
+              {value}
+            </h2>
           </div>
         ))}
       </section>
 
       {showForm && (
-        <form onSubmit={addLead} style={{ ...cardStyle, marginBottom: '25px' }}>
+        <form onSubmit={addLead} style={{
+          ...cardStyle,
+          marginBottom: '25px',
+        }}>
           <h2>Add a New Business Lead</h2>
 
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '15px'
+            gap: '15px',
           }}>
             {[
               ['business', 'Business Name'],
@@ -136,9 +269,12 @@ export default function LeadsPage() {
               <label key={key}>
                 {label}
                 <input
+                  type={key === 'email' ? 'email' : 'text'}
                   required={key === 'business'}
                   value={form[key as keyof typeof form]}
-                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                  onChange={(e) =>
+                    setForm({ ...form, [key]: e.target.value })
+                  }
                   style={inputStyle}
                   placeholder={label}
                 />
@@ -149,15 +285,16 @@ export default function LeadsPage() {
               Lead Status
               <select
                 value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, status: e.target.value })
+                }
                 style={inputStyle}
               >
-                <option>New</option>
-                <option>Contacted</option>
-                <option>Interested</option>
-                <option>Proposal Sent</option>
-                <option>Converted</option>
-                <option>Lost</option>
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </label>
 
@@ -165,16 +302,31 @@ export default function LeadsPage() {
               Notes
               <textarea
                 value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, notes: e.target.value })
+                }
                 style={{ ...inputStyle, minHeight: '80px' }}
                 placeholder="Business needs, follow-up details..."
               />
             </label>
           </div>
 
-          <button type="submit" style={buttonStyle}>Save Lead</button>
-          <button type="button" onClick={() => setShowForm(false)}
-            style={{ ...buttonStyle, background: '#64748b', marginLeft: '10px' }}>
+          <button type="submit" disabled={saving} style={{
+            ...buttonStyle,
+            opacity: saving ? 0.6 : 1,
+          }}>
+            {saving ? 'Saving...' : 'Save Lead'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowForm(false)}
+            style={{
+              ...buttonStyle,
+              background: '#64748b',
+              marginLeft: '10px',
+            }}
+          >
             Cancel
           </button>
         </form>
@@ -187,43 +339,87 @@ export default function LeadsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search businesses, contacts or industries..."
-          style={{ ...inputStyle, maxWidth: '450px', marginBottom: '20px' }}
+          style={{
+            ...inputStyle,
+            maxWidth: '450px',
+            marginBottom: '20px',
+          }}
         />
 
-        {filteredLeads.length === 0 ? (
+        {message && (
+          <p style={{ color: '#2563eb', marginBottom: '15px' }}>
+            {message}
+          </p>
+        )}
+
+        {loading ? (
+          <p>Loading your business leads...</p>
+        ) : filteredLeads.length === 0 ? (
           <p style={{ color: '#64748b' }}>
             No leads found yet. Click Add New Lead to get started.
           </p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <table style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              textAlign: 'left',
+            }}>
               <thead>
                 <tr>
-                  {['Business', 'Contact', 'Industry', 'Phone', 'Status'].map((heading) => (
-                    <th key={heading} style={tableCellStyle}>{heading}</th>
-                  ))}
+                  {['Business', 'Contact', 'Industry', 'Phone', 'Status'].map(
+                    (heading) => (
+                      <th key={heading} style={tableCellStyle}>
+                        {heading}
+                      </th>
+                    )
+                  )}
                 </tr>
               </thead>
+
               <tbody>
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id}>
                     <td style={tableCellStyle}>
-                      <strong>{lead.business}</strong>
+                      <strong>{lead.business_name}</strong>
                       <br />
-                      <small>{lead.email}</small>
+                      <small>{lead.email || 'No email recorded'}</small>
                     </td>
-                    <td style={tableCellStyle}>{lead.contact || '—'}</td>
-                    <td style={tableCellStyle}>{lead.industry || '—'}</td>
-                    <td style={tableCellStyle}>{lead.phone || '—'}</td>
+
                     <td style={tableCellStyle}>
-                      <span style={{
-                        background: '#e0e7ff',
-                        padding: '5px 9px',
-                        borderRadius: '15px',
-                        fontSize: '12px'
-                      }}>
-                        {lead.status}
-                      </span>
+                      {lead.contact_name || '—'}
+                    </td>
+
+                    <td style={tableCellStyle}>
+                      {lead.industry || '—'}
+                    </td>
+
+                    <td style={tableCellStyle}>
+                      {lead.phone || '—'}
+                    </td>
+
+                    <td style={tableCellStyle}>
+                      <select
+                        value={lead.status}
+                        onChange={(e) =>
+                          updateStatus(lead.id, e.target.value)
+                        }
+                        style={{
+                          padding: '7px',
+                          border: '1px solid #cbd5e1',
+                          borderRadius: '7px',
+                          background: '#ffffff',
+                        }}
+                      >
+                        {statusOptions.map((option) => (
+                          <option
+                            key={option.value}
+                            value={option.value}
+                          >
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
                     </td>
                   </tr>
                 ))}
@@ -232,41 +428,14 @@ export default function LeadsPage() {
           </div>
         )}
       </section>
+
+      <footer style={{
+        marginTop: '30px',
+        color: '#64748b',
+        fontSize: '13px',
+      }}>
+        Niugini Digital Trends · Papua New Guinea · PGK
+      </footer>
     </main>
   );
 }
-
-const cardStyle: React.CSSProperties = {
-  background: '#ffffff',
-  padding: '22px',
-  borderRadius: '12px',
-  border: '1px solid #e2e8f0',
-  boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-};
-
-const buttonStyle: React.CSSProperties = {
-  background: '#1d4ed8',
-  color: '#ffffff',
-  padding: '12px 20px',
-  border: 'none',
-  borderRadius: '8px',
-  cursor: 'pointer',
-  fontWeight: 'bold',
-};
-
-const inputStyle: React.CSSProperties = {
-  display: 'block',
-  width: '100%',
-  boxSizing: 'border-box',
-  padding: '12px',
-  marginTop: '7px',
-  border: '1px solid #cbd5e1',
-  borderRadius: '7px',
-  background: '#ffffff',
-};
-
-const tableCellStyle: React.CSSProperties = {
-  padding: '13px 10px',
-  borderBottom: '1px solid #e2e8f0',
-};
-

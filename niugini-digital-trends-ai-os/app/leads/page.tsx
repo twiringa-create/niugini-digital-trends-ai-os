@@ -263,7 +263,7 @@ export default function LeadsPage() {
       minHeight: '100vh',
       background: '#f5f7fb',
       padding: '35px',
-      color: '#172033',
+     color: '#000000',
       fontFamily: 'Arial, sans-serif',
     }}>
       <a href="/" style={{ color: '#2563eb', textDecoration: 'none' }}>

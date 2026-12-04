@@ -80,6 +80,7 @@ const businessFields = [
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [search, setSearch] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -278,11 +279,17 @@ export default function LeadsPage() {
     }
   }
 
-  const filteredLeads = leads.filter((lead) =>
+const filteredLeads = leads.filter((lead) => {
+  const matchesSearch =
     `${lead.business_name} ${lead.contact_name ?? ''} ${lead.industry ?? ''} ${lead.website ?? ''}`
       .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+      .includes(search.toLowerCase());
+
+  const matchesSource =
+    sourceFilter === 'all' || lead.source === sourceFilter;
+
+  return matchesSearch && matchesSource;
+});
 
   const counts = {
     total: leads.length,
@@ -565,10 +572,32 @@ export default function LeadsPage() {
       <section style={cardStyle}>
         <h2>Business Prospects</h2>
 
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search businesses, contacts, industries or websites..."
+       {/* EXISTING: Search Box */}
+<input
+  value={search}
+  onChange={(e) => setSearch(e.target.value)}
+  placeholder="Search businesses, contacts, industries or websites..."
+  style={{
+    ...inputStyle,
+    maxWidth: '450px',
+    marginBottom: '20px',
+  }}
+/>
+
+{/* NEW: Lead Source Filter */}
+<select
+  value={sourceFilter}
+  onChange={(e) => setSourceFilter(e.target.value)}
+  style={{
+    ...inputStyle,
+    maxWidth: '250px',
+    marginBottom: '20px',
+  }}
+>
+  <option value="all">All Lead Sources</option>
+  <option value="Business Research">Business Research</option>
+  <option value="manual">Manual Entry</option>
+</select>
           style={{
             ...inputStyle,
             maxWidth: '450px',

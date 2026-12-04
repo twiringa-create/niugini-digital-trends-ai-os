@@ -153,7 +153,31 @@ export default function LeadsPage() {
       setMessage((err as Error).message);
     }
   }
+async function deleteLead(id: string, businessName: string) {
+  const confirmed = window.confirm(
+    `Are you sure you want to permanently delete ${businessName}?`
+  );
 
+  if (!confirmed) return;
+
+  setMessage('');
+
+  try {
+    const supabase = createClient();
+
+    const { error } = await supabase
+      .from('leads')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+
+    setMessage(`${businessName} deleted successfully.`);
+    await loadLeads();
+  } catch (err) {
+    setMessage((err as Error).message);
+  }
+}
   function startEditing(lead: Lead) {
     setEditingId(lead.id);
     setEditForm({
@@ -588,19 +612,33 @@ export default function LeadsPage() {
                       </select>
                     </td>
 
-                    <td style={tableCellStyle}>
-                      <button
-                        type="button"
-                        onClick={() => startEditing(lead)}
-                        style={{
-                          ...buttonStyle,
-                          padding: '8px 14px',
-                          fontSize: '13px',
-                        }}
-                      >
-                        Edit
-                      </button>
-                    </td>
+                   <td style={tableCellStyle}>
+  <button
+    type="button"
+    onClick={() => startEditing(lead)}
+    style={{
+      ...buttonStyle,
+      padding: '8px 14px',
+      fontSize: '13px',
+    }}
+  >
+    Edit
+  </button>
+
+  <button
+    type="button"
+    onClick={() => deleteLead(lead.id, lead.business_name)}
+    style={{
+      ...buttonStyle,
+      background: '#dc2626',
+      padding: '8px 14px',
+      fontSize: '13px',
+      marginLeft: '8px',
+    }}
+  >
+    Delete
+  </button>
+</td>
                   </tr>
                 ))}
               </tbody>

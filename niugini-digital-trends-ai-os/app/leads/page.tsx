@@ -64,7 +64,6 @@ const emptyForm: LeadForm = {
   notes: '',
   online_presence_notes: '',
   opportunity_summary: '',
-};(
 };
 // Automatic Lead Quality Scoring
 function calculateLeadScore(lead: Partial<LeadForm>): number {

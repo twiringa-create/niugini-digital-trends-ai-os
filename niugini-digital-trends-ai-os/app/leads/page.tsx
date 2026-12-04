@@ -598,12 +598,6 @@ const filteredLeads = leads.filter((lead) => {
   <option value="Business Research">Business Research</option>
   <option value="manual">Manual Entry</option>
 </select>
-          style={{
-            ...inputStyle,
-            maxWidth: '450px',
-            marginBottom: '20px',
-          }}
-        />
 
         {message && (
           <p style={{ color: '#2563eb', marginBottom: '15px' }}>

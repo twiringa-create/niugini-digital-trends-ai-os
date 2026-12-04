@@ -24,6 +24,7 @@ type LeadForm = {
 type Lead = {
   id: string;
   business_name: string;
+  source: string | null;
   contact_name: string | null;
   email: string | null;
   phone: string | null;
@@ -596,14 +597,15 @@ export default function LeadsPage() {
             }}>
               <thead>
                 <tr>
-                  {[
-                    'Business',
-                    'Contact',
-                    'Industry',
-                    'Phone',
-                    'Status',
-                    'Actions',
-                  ].map((heading) => (
+                {[
+  'Business',
+  'Source',
+  'Contact',
+  'Industry',
+  'Phone',
+  'Status',
+  'Actions',
+].map((heading) => (
                     <th key={heading} style={tableCellStyle}>
                       {heading}
                     </th>
@@ -645,7 +647,14 @@ export default function LeadsPage() {
                         </p>
                       )}
                     </td>
-
+                    {/* NEW: Lead Source */}
+<td style={tableCellStyle}>
+  {lead.source === 'Business Research'
+    ? 'Business Research'
+    : lead.source === 'manual'
+    ? 'Manual Entry'
+    : lead.source || '—'}
+</td>
                     <td style={tableCellStyle}>
                       {lead.contact_name || '—'}
                     </td>

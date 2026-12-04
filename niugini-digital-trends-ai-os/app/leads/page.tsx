@@ -290,6 +290,16 @@ const filteredLeads = leads.filter((lead) => {
 
   return matchesSearch && matchesSource;
 });
+  // Lead Source Summary Calculations
+const totalLeads = leads.length;
+
+const businessResearchLeads = leads.filter(
+  (lead) => lead.source === 'Business Research'
+).length;
+
+const manualEntryLeads = leads.filter(
+  (lead) => lead.source === 'manual'
+).length;
 
   const counts = {
     total: leads.length,
@@ -568,7 +578,36 @@ const filteredLeads = leads.filter((lead) => {
           </div>
         </form>
       )}
+{/* Lead Source Summary Cards */}
+<div
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+    gap: '20px',
+    marginBottom: '25px',
+  }}
+>
+  <div style={cardStyle}>
+    <h3>Total Leads</h3>
+    <p style={{ fontSize: '28px', fontWeight: 'bold' }}>
+      {totalLeads}
+    </p>
+  </div>
 
+  <div style={cardStyle}>
+    <h3>Business Research</h3>
+    <p style={{ fontSize: '28px', fontWeight: 'bold' }}>
+      {businessResearchLeads}
+    </p>
+  </div>
+
+  <div style={cardStyle}>
+    <h3>Manual Entry</h3>
+    <p style={{ fontSize: '28px', fontWeight: 'bold' }}>
+      {manualEntryLeads}
+    </p>
+  </div>
+</div>
       <section style={cardStyle}>
         <h2>Business Prospects</h2>
 

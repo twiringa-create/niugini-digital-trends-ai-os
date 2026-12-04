@@ -25,6 +25,7 @@ type Lead = {
   id: string;
   business_name: string;
   source: string | null;
+  score: number | null;
   contact_name: string | null;
   email: string | null;
   phone: string | null;
@@ -50,21 +51,51 @@ const statusOptions = [
 ];
 
 const emptyForm: LeadForm = {
-  business_name: '',
-  contact_name: '',
-  email: '',
-  phone: '',
-  industry: '',
-  website: '',
-  facebook_url: '',
-  instagram_url: '',
-  linkedin_url: '',
-  status: 'new',
-  notes: '',
-  online_presence_notes: '',
-  opportunity_summary: '',
+{[
+  'Business',
+  'Source',
+  'Contact',
+  'Industry',
+  'Phone',
+  'Score',
+  'Priority',
+  'Status',
+  'Actions',
+].map((heading) => (
 };
+// Automatic Lead Quality Scoring
+function calculateLeadScore(lead: Partial<LeadForm>): number {
+  let score = 0;
 
+  if (lead.website?.trim()) score += 15;
+  if (lead.facebook_url?.trim()) score += 15;
+  if (lead.instagram_url?.trim()) score += 10;
+  if (lead.linkedin_url?.trim()) score += 10;
+  if (lead.email?.trim()) score += 15;
+  if (lead.phone?.trim()) score += 15;
+  if (lead.opportunity_summary?.trim()) score += 20;
+
+  return score;
+}
+
+// Lead Priority Classification
+function getLeadPriority(score: number): string {
+  if (score >= 80) return 'High Priority';
+  if (score >= 50) return 'Medium Priority';
+  return 'Low Priority';
+}
+// Get saved score or calculate one for older leads
+function getLeadScore(lead: Lead): number {
+  return lead.score ?? calculateLeadScore({
+    website: lead.website ?? '',
+    facebook_url: lead.facebook_url ?? '',
+    instagram_url: lead.instagram_url ?? '',
+    linkedin_url: lead.linkedin_url ?? '',
+    email: lead.email ?? '',
+    phone: lead.phone ?? '',
+    opportunity_summary: lead.opportunity_summary ?? '',
+  });
+}
 const businessFields = [
   { key: 'business_name', label: 'Business Name', type: 'text', required: true },
   { key: 'contact_name', label: 'Contact Person', type: 'text' },
@@ -131,6 +162,7 @@ export default function LeadsPage() {
 
       const { error } = await supabase.from('leads').insert({
         business_name: form.business_name.trim(),
+        score: calculateLeadScore(form),
         contact_name: form.contact_name.trim() || null,
         email: form.email.trim() || null,
         phone: form.phone.trim() || null,
@@ -250,6 +282,7 @@ export default function LeadsPage() {
         .from('leads')
         .update({
           business_name: editForm.business_name.trim(),
+          score: calculateLeadScore(editForm),
           contact_name: editForm.contact_name.trim() || null,
           email: editForm.email.trim() || null,
           phone: editForm.phone.trim() || null,
@@ -728,7 +761,13 @@ const manualEntryLeads = leads.filter(
                     <td style={tableCellStyle}>
                       {lead.phone || '—'}
                     </td>
+                      <td style={tableCellStyle}>
+  {getLeadScore(lead)} / 100
+</td>
 
+<td style={tableCellStyle}>
+  {getLeadPriority(getLeadScore(lead))}
+</td>
                     <td style={tableCellStyle}>
                       <select
                         value={lead.status}

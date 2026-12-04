@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createClient } from '@/lib/supabase';
 
 export default function ResearchPage() {
   const [businessName, setBusinessName] = useState('');
@@ -12,12 +13,79 @@ export default function ResearchPage() {
   const [linkedin, setLinkedin] = useState('');
   const [notes, setNotes] = useState('');
   const [opportunity, setOpportunity] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  async function handleSave(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setMessage('');
+    setErrorMessage('');
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.from('leads').insert({
+        business_name: businessName.trim(),
+        country: 'Papua New Guinea',
+        region: location.trim(),
+        website: website.trim() || null,
+        facebook_url: facebook.trim() || null,
+        instagram_url: instagram.trim() || null,
+        linkedin_url: linkedin.trim() || null,
+        notes: notes.trim() || null,
+        opportunity_summary: opportunity.trim() || null,
+        source: 'Business Research',
+        status: 'new',
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      setMessage('Business research saved successfully! The business has been added to your Leads.');
+      setBusinessName('');
+      setWebsite('');
+      setFacebook('');
+      setInstagram('');
+      setLinkedin('');
+      setNotes('');
+      setOpportunity('');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to save the research. Please try again.'
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const inputStyle = {
+    display: 'block',
+    width: '100%',
+    padding: '11px',
+    marginTop: '6px',
+    border: '1px solid #ccc',
+    borderRadius: '6px',
+    color: '#000',
+    background: '#fff',
+    boxSizing: 'border-box' as const,
+  };
+
+  const textAreaStyle = {
+    ...inputStyle,
+    minHeight: '100px',
+    resize: 'vertical' as const,
+  };
 
   return (
     <main style={{
       padding: '30px',
-      color: '#000000',
-      background: '#ffffff',
+      color: '#000',
+      background: '#fff',
       minHeight: '100vh'
     }}>
       <h1 style={{ fontSize: '28px', fontWeight: 'bold' }}>
@@ -28,12 +96,15 @@ export default function ResearchPage() {
         Research potential clients and identify digital marketing opportunities.
       </p>
 
-      <section style={{
-        maxWidth: '850px',
-        padding: '24px',
-        border: '1px solid #ddd',
-        borderRadius: '10px'
-      }}>
+      <form
+        onSubmit={handleSave}
+        style={{
+          maxWidth: '850px',
+          padding: '24px',
+          border: '1px solid #ddd',
+          borderRadius: '10px'
+        }}
+      >
         <h2 style={{ fontSize: '20px', fontWeight: 'bold', marginBottom: '20px' }}>
           Business Information
         </h2>
@@ -41,96 +112,113 @@ export default function ResearchPage() {
         <div style={{ display: 'grid', gap: '15px' }}>
           <label>
             Business Name *
-            <input required value={businessName}
+            <input
+              required
+              value={businessName}
               onChange={e => setBusinessName(e.target.value)}
-              placeholder="Enter business name" style={inputStyle} />
+              placeholder="Enter business name"
+              style={inputStyle}
+            />
           </label>
 
           <label>
-            Location
-            <input value={location}
+            Location / Province
+            <input
+              value={location}
               onChange={e => setLocation(e.target.value)}
-              style={inputStyle} />
+              style={inputStyle}
+            />
           </label>
 
           <label>
             Website URL
-            <input value={website}
+            <input
+              type="url"
+              value={website}
               onChange={e => setWebsite(e.target.value)}
-              placeholder="https://example.com" style={inputStyle} />
+              placeholder="https://example.com"
+              style={inputStyle}
+            />
           </label>
 
           <label>
             Facebook Page URL
-            <input value={facebook}
+            <input
+              type="url"
+              value={facebook}
               onChange={e => setFacebook(e.target.value)}
-              placeholder="Facebook page link" style={inputStyle} />
+              placeholder="Facebook page link"
+              style={inputStyle}
+            />
           </label>
 
           <label>
             Instagram URL
-            <input value={instagram}
+            <input
+              type="url"
+              value={instagram}
               onChange={e => setInstagram(e.target.value)}
-              placeholder="Instagram profile link" style={inputStyle} />
+              placeholder="Instagram profile link"
+              style={inputStyle}
+            />
           </label>
 
           <label>
             LinkedIn URL
-            <input value={linkedin}
+            <input
+              type="url"
+              value={linkedin}
               onChange={e => setLinkedin(e.target.value)}
-              placeholder="LinkedIn profile link" style={inputStyle} />
+              placeholder="LinkedIn profile link"
+              style={inputStyle}
+            />
           </label>
 
           <label>
             Online Presence Notes
-            <textarea value={notes}
+            <textarea
+              value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="Describe the business's current online presence..."
-              style={textAreaStyle} />
+              style={textAreaStyle}
+            />
           </label>
 
           <label>
             Business Opportunity Summary
-            <textarea value={opportunity}
+            <textarea
+              value={opportunity}
               onChange={e => setOpportunity(e.target.value)}
               placeholder="Describe how Niugini Digital Trends could help..."
-              style={textAreaStyle} />
+              style={textAreaStyle}
+            />
           </label>
         </div>
 
+        {message && (
+          <p style={{ color: 'green', marginTop: '18px' }}>{message}</p>
+        )}
+
+        {errorMessage && (
+          <p style={{ color: 'red', marginTop: '18px' }}>{errorMessage}</p>
+        )}
+
         <button
-          type="button"
-          onClick={() => alert('Research form layout is ready. Saving will be added next.')}
+          type="submit"
+          disabled={saving}
           style={{
             marginTop: '20px',
             padding: '12px 22px',
-            background: '#111827',
+            background: saving ? '#777' : '#111827',
             color: '#fff',
             border: 'none',
             borderRadius: '6px',
-            cursor: 'pointer'
+            cursor: saving ? 'not-allowed' : 'pointer'
           }}
         >
-          Save Research (Coming Next)
+          {saving ? 'Saving...' : 'Save Research to Leads'}
         </button>
-      </section>
+      </form>
     </main>
   );
 }
-
-const inputStyle = {
-  display: 'block',
-  width: '100%',
-  padding: '11px',
-  marginTop: '6px',
-  border: '1px solid #ccc',
-  borderRadius: '6px',
-  color: '#000',
-  background: '#fff'
-};
-
-const textAreaStyle = {
-  ...inputStyle,
-  minHeight: '100px',
-  resize: 'vertical' as const
-};

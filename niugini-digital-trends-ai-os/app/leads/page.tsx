@@ -51,17 +51,20 @@ const statusOptions = [
 ];
 
 const emptyForm: LeadForm = {
-{[
-  'Business',
-  'Source',
-  'Contact',
-  'Industry',
-  'Phone',
-  'Score',
-  'Priority',
-  'Status',
-  'Actions',
-].map((heading) => (
+  business_name: '',
+  contact_name: '',
+  email: '',
+  phone: '',
+  industry: '',
+  website: '',
+  facebook_url: '',
+  instagram_url: '',
+  linkedin_url: '',
+  status: 'new',
+  notes: '',
+  online_presence_notes: '',
+  opportunity_summary: '',
+};(
 };
 // Automatic Lead Quality Scoring
 function calculateLeadScore(lead: Partial<LeadForm>): number {
@@ -692,12 +695,14 @@ const manualEntryLeads = leads.filter(
             }}>
               <thead>
                 <tr>
-                {[
+{[
   'Business',
   'Source',
   'Contact',
   'Industry',
   'Phone',
+  'Score',
+  'Priority',
   'Status',
   'Actions',
 ].map((heading) => (

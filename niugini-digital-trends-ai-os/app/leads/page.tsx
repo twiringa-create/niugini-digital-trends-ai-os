@@ -342,7 +342,7 @@ export default function LeadsPage() {
               {field.label}
               <input
                 type={field.type}
-                required={field.required || false}
+                required={"required" in field ? field.required : false}
                 value={values[field.key]}
                 onChange={(e) =>
                   setValues({ ...values, [field.key]: e.target.value })

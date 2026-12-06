@@ -10,7 +10,6 @@ export default function ResearchPage() {
   const [website, setWebsite] = useState('');
   const [facebook, setFacebook] = useState('');
   const [instagram, setInstagram] = useState('');
-  const [linkedin, setLinkedin] = useState('');
 const [linkedin, setLinkedin] = useState('');
 const [email, setEmail] = useState('');
 const [phone, setPhone] = useState('');

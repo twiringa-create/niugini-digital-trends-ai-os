@@ -11,7 +11,10 @@ export default function ResearchPage() {
   const [facebook, setFacebook] = useState('');
   const [instagram, setInstagram] = useState('');
   const [linkedin, setLinkedin] = useState('');
-  const [notes, setNotes] = useState('');
+const [linkedin, setLinkedin] = useState('');
+const [email, setEmail] = useState('');
+const [phone, setPhone] = useState('');
+const [notes, setNotes] = useState('');
   const [opportunity, setOpportunity] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -28,13 +31,23 @@ export default function ResearchPage() {
 
       const { error } = await supabase.from('leads').insert({
         business_name: businessName.trim(),
+        score:
+  (website.trim() ? 15 : 0) +
+  (facebook.trim() ? 15 : 0) +
+  (instagram.trim() ? 10 : 0) +
+  (linkedin.trim() ? 10 : 0) +
+  (email.trim() ? 15 : 0) +
+  (phone.trim() ? 15 : 0) +
+  (opportunity.trim() ? 20 : 0),
         country: 'Papua New Guinea',
         region: location.trim(),
         website: website.trim() || null,
         facebook_url: facebook.trim() || null,
         instagram_url: instagram.trim() || null,
-        linkedin_url: linkedin.trim() || null,
-        notes: notes.trim() || null,
+       linkedin_url: linkedin.trim() || null,
+email: email.trim() || null,
+phone: phone.trim() || null,
+notes: notes.trim() || null,
         opportunity_summary: opportunity.trim() || null,
         source: 'Business Research',
         status: 'new',
@@ -49,8 +62,10 @@ export default function ResearchPage() {
       setWebsite('');
       setFacebook('');
       setInstagram('');
-      setLinkedin('');
-      setNotes('');
+     setLinkedin('');
+setEmail('');
+setPhone('');
+setNotes('');
       setOpportunity('');
     } catch (error) {
       setErrorMessage(
@@ -173,6 +188,27 @@ export default function ResearchPage() {
               style={inputStyle}
             />
           </label>
+          <label>
+  Contact Email
+  <input
+    type="email"
+    value={email}
+    onChange={e => setEmail(e.target.value)}
+    placeholder="Business email address"
+    style={inputStyle}
+  />
+</label>
+
+<label>
+  Phone Number
+  <input
+    type="text"
+    value={phone}
+    onChange={e => setPhone(e.target.value)}
+    placeholder="Business contact number"
+    style={inputStyle}
+  />
+</label>
 
           <label>
             Online Presence Notes
